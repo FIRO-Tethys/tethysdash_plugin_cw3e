@@ -115,6 +115,21 @@ def test_falls_back_to_the_next_station(monkeypatch):
     )
 
 
+def test_scripps_falls_back_to_the_pier_tide_station(monkeypatch):
+    card, calls = card_for(
+        "USSIO",
+        monkeypatch,
+        {
+            "C3SIO": response(code=2, message="No stations found"),
+            "LJPC1": response(FULL),
+        },
+    )
+
+    assert calls == ["C3SIO", "LJPC1"]
+    assert card["description"].startswith("Station LJPC1,")
+    assert card["description"].endswith("Unavailable: C3SIO (No stations found)")
+
+
 def test_network_errors_do_not_reveal_the_token(monkeypatch):
     error = requests.ConnectionError(f"failed: /latest?token={TOKEN}")
 
@@ -127,11 +142,11 @@ def test_network_errors_do_not_reveal_the_token(monkeypatch):
 
 
 def test_no_station_with_data_raises(monkeypatch):
-    with pytest.raises(VisualizationError, match=r"C3SIO \(Zero Results\)"):
+    with pytest.raises(VisualizationError, match=r"C3CAT \(Zero Results\)"):
         card_for(
-            "USSIO",
+            "USCAT",
             monkeypatch,
-            {"C3SIO": response(code=2, message="Zero Results")},
+            {"C3CAT": response(code=2, message="Zero Results")},
         )
 
 

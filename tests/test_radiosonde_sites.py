@@ -30,9 +30,10 @@ def distance_km(lat1, lon1, lat2, lon2):
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
-def test_registry_has_the_eight_cw3e_launch_sites():
+def test_registry_has_the_cw3e_launch_sites():
     assert list(LAUNCH_SITES) == [
         "USSIO", "USCAT", "USSOD", "USBOD", "USYUB", "USSHC", "USTAC", "USGHC",
+        "USUKI",
     ]
 
 
