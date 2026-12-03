@@ -1,12 +1,13 @@
 """Radiosonde launch sites shared by the CW3E launch dashboard plugins.
 
 Site names and coordinates come from CW3E's radiosonde site list,
-https://cw3e.ucsd.edu/images/json/CW3E_Obs_Radiosondes.json. The surface
-stations are the ones CW3E picked for each launch site (November 2026); a site
-lists a fallback after its preferred station when the preferred one may not be
-reachable. The AR point is the nearest point on the closest transect of the
-AR Scale plume diagrams (see ar_scale_plume_diagrams.py), in that plugin's
-"<lat>_<lon 0-360>" form.
+https://cw3e.ucsd.edu/images/json/CW3E_Obs_Radiosondes.json, except where a
+site's comment names another source. The surface stations are the ones CW3E
+picked for each launch site (November 2026), or for a site added later, a
+station near it on Synoptic; a site lists a fallback after its preferred
+station when the preferred one may not be reachable. The AR point is the
+nearest point on the closest transect of the AR Scale plume diagrams (see
+ar_scale_plume_diagrams.py), in that plugin's "<lat>_<lon 0-360>" form.
 """
 
 from dataclasses import dataclass
