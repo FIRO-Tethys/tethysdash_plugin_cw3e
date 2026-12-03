@@ -127,11 +127,11 @@ def test_network_errors_do_not_reveal_the_token(monkeypatch):
 
 
 def test_no_station_with_data_raises(monkeypatch):
-    with pytest.raises(VisualizationError, match=r"C3SIO \(Zero Results\)"):
+    with pytest.raises(VisualizationError, match=r"C3CAT \(Zero Results\)"):
         card_for(
-            "USSIO",
+            "USCAT",
             monkeypatch,
-            {"C3SIO": response(code=2, message="Zero Results")},
+            {"C3CAT": response(code=2, message="Zero Results")},
         )
 
 
