@@ -16,7 +16,6 @@ from tethysapp.tethysdash.plugin_helpers import TethysDashPlugin
 from .radiosonde_sites import SITE_ARG, get_launch_site
 
 LATEST_URL = "https://api.synopticdata.com/v2/stations/latest"
-TOKEN_VARIABLE = "SYNOPTIC_TOKEN"
 # Observations older than this are ignored, so a site falls back to its next
 # station rather than showing hours-old conditions.
 WITHIN_MINUTES = 180
@@ -88,7 +87,7 @@ class SynopticSurfaceConditions(TethysDashPlugin):
         "a CW3E radiosonde launch site, from Synoptic, for entry into the "
         "MW51 before a launch."
     )
-    args = {"site": SITE_ARG}
+    args = {"site": SITE_ARG, "token": "secret"}
     group = "CW3E"
     label = "Launch Site Surface Conditions"
     type = "card"
@@ -96,11 +95,7 @@ class SynopticSurfaceConditions(TethysDashPlugin):
 
     def run(self):
         site = get_launch_site(self.site)
-        token = os.environ.get(TOKEN_VARIABLE)
-        if not token:
-            raise VisualizationError(
-                f"No Synoptic API token. Set {TOKEN_VARIABLE} on the server."
-            )
+        token = self.token
 
         unavailable = []
         for station in site.surface_stations:
@@ -130,9 +125,7 @@ class SynopticSurfaceConditions(TethysDashPlugin):
                 value = f"{values[variable][0]:.{decimals}f} {unit}"
             else:
                 value = "Not reported"
-            data.append(
-                {"label": label, "value": value, "icon": icon, "color": color}
-            )
+            data.append({"label": label, "value": value, "icon": icon, "color": color})
 
         oldest = min(observed for _, observed in values.values())
         now = datetime.now(timezone.utc)
