@@ -69,13 +69,6 @@ _SITES = (
         "USGHC", "Grays Harbor College, WA", 46.955, -123.80157,
         ("KHQM",), "coast", "47.0_236.0",
     ),
-    # Added in December 2026, after the sites CW3E picked stations for. CW3E's
-    # own station at the launch site is not on Synoptic, so this uses KUKI,
-    # the Ukiah airport 4 km south.
-    LaunchSite(
-        "USUKI", "Ukiah, CA", 39.160044, -123.19353,
-        ("KUKI",), "coast", "39.0_236.5",
-    ),
 )
 
 LAUNCH_SITES = {site.code: site for site in _SITES}

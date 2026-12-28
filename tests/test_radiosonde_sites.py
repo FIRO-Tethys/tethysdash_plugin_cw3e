@@ -33,7 +33,6 @@ def distance_km(lat1, lon1, lat2, lon2):
 def test_registry_has_the_cw3e_launch_sites():
     assert list(LAUNCH_SITES) == [
         "USSIO", "USCAT", "USSOD", "USBOD", "USYUB", "USSHC", "USTAC", "USGHC",
-        "USUKI",
     ]
 
 
