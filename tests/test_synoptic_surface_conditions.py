@@ -36,7 +36,6 @@ FULL = {
 
 def card_for(site, monkeypatch, responses):
     """Run the plugin with fetch_latest stubbed by station."""
-    monkeypatch.setenv("SYNOPTIC_TOKEN", TOKEN)
     calls = []
 
     def fake_fetch(station, token):
@@ -47,7 +46,7 @@ def card_for(site, monkeypatch, responses):
         return result
 
     monkeypatch.setattr(synoptic, "fetch_latest", fake_fetch)
-    return SynopticSurfaceConditions(site=site).run(), calls
+    return SynopticSurfaceConditions(site=site, token=TOKEN).run(), calls
 
 
 def values_by_label(card):
@@ -150,8 +149,45 @@ def test_no_station_with_data_raises(monkeypatch):
         )
 
 
-def test_missing_token_raises(monkeypatch):
-    monkeypatch.delenv("SYNOPTIC_TOKEN", raising=False)
+@pytest.mark.parametrize("args", [{}, {"token": ""}], ids=["absent", "empty"])
+def test_missing_token_raises(args):
+    with pytest.raises(VisualizationError, match="Enter it in the tile's settings"):
+        SynopticSurfaceConditions(site="USSIO", **args).run()
 
-    with pytest.raises(VisualizationError, match="SYNOPTIC_TOKEN"):
-        SynopticSurfaceConditions(site="USSIO").run()
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_rejected_token_stops_without_trying_other_stations(monkeypatch, status):
+    refused = {
+        "status": status,
+        "message": "Unauthorized. Review your account access settings in the "
+        "customer console.",
+    }
+    calls = []
+
+    def fake_fetch(station, token):
+        calls.append(station)
+        return {"WXM3988": refused, "KRDD": response(FULL)}[station]
+
+    monkeypatch.setattr(synoptic, "fetch_latest", fake_fetch)
+    with pytest.raises(VisualizationError) as raised:
+        SynopticSurfaceConditions(site="USSHC", token=TOKEN).run()
+
+    message = str(raised.value)
+    assert calls == ["WXM3988"]
+    assert message.startswith(f"Synoptic rejected the API token (HTTP {status}: Un")
+    assert "enter a new token in the tile's settings" in message
+    assert TOKEN not in message
+
+
+def test_rejected_token_without_a_message_reads_cleanly(monkeypatch):
+    with pytest.raises(VisualizationError, match=r"token \(HTTP 403\) Check"):
+        card_for("USCAT", monkeypatch, {"C3CAT": {"status": 403}})
+
+
+def test_unexpected_response_counts_as_unavailable(monkeypatch):
+    card, calls = card_for(
+        "USSHC", monkeypatch, {"WXM3988": ["not", "a", "dict"], "KRDD": response(FULL)}
+    )
+
+    assert calls == ["WXM3988", "KRDD"]
+    assert card["description"].endswith("Unavailable: WXM3988 (unexpected response)")

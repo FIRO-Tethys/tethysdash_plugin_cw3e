@@ -2,11 +2,10 @@
 
 Shows the values entered into the MW51 before a launch: station pressure (hPa),
 temperature (C), relative humidity (%), wind direction (deg) and wind speed
-(m/s). The Synoptic API token is read from the SYNOPTIC_TOKEN environment
-variable of the Tethys server.
+(m/s). The Synoptic API token is the tile's "token" secret, entered in the
+dashboard item's settings.
 """
 
-import os
 from datetime import datetime, timezone
 
 import requests
@@ -95,7 +94,11 @@ class SynopticSurfaceConditions(TethysDashPlugin):
 
     def run(self):
         site = get_launch_site(self.site)
-        token = self.token
+        token = getattr(self, "token", None)
+        if not token:
+            raise VisualizationError(
+                "No Synoptic API token. Enter it in the tile's settings."
+            )
 
         unavailable = []
         for station in site.surface_stations:
@@ -106,6 +109,21 @@ class SynopticSurfaceConditions(TethysDashPlugin):
                 # and with it the token.
                 unavailable.append(f"{station} ({type(error).__name__})")
                 continue
+            if not isinstance(response, dict):
+                unavailable.append(f"{station} (unexpected response)")
+                continue
+            # A refused token gets {"status": 403, "message": ...} with no
+            # SUMMARY. Every station would be refused alike, so stop here.
+            if "SUMMARY" not in response and response.get("status") in (401, 403):
+                reason = str(response.get("message") or "")[:200]
+                detail = f"HTTP {response['status']}" + (
+                    f": {reason}" if reason else ""
+                )
+                raise VisualizationError(
+                    f"Synoptic rejected the API token ({detail}) Check the "
+                    "Synoptic account, then enter a new token in the tile's "
+                    "settings."
+                )
             summary = response.get("SUMMARY", {})
             values = latest_values(response)
             if summary.get("RESPONSE_CODE") == 1 and values:
